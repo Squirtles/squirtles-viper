@@ -96,7 +96,7 @@ User feedback (2026-11-30): health and vehicle spawning work, and the user repor
 - **Scripts** loads local Lua files that can add custom tabs and call game Natives. The archive includes [quick actions](examples/quick_actions.lua), [Native invocation](examples/native_invoke.lua), a [player-position probe](examples/position_probe.lua), and separate [vehicle stolen](examples/vehicle_flags.lua) and [player-owned](examples/vehicle_flags.lua) flag buttons.
 - The DLL supports unloading and reloading through a dedicated stop event and `FreeLibraryAndExitThread`.
 
-Temporary player and vehicle switches follow the current entity while the menu is hidden. Disabling, changing entity or unloading requests restoration of captured settings on the game script thread. A stalled script thread can prevent cleanup, which is recorded in the log. Cash and character progress changes persist as game changes rather than temporary switches. The PS5-derived additions were checked against the Scarlett image and compiled, without running tests or verifying their effects in-game. The full paint/mod catalogue is not included. Vehicle spawning currently provides a small model selection and nearby-vehicle detection rather than a complete model catalogue or a game completion receipt. [Reverse-engineering evidence and implementation limits](analysis/ps5-feature-port.md) · [Vehicle spawn IDB analysis](analysis/vehicle-spawn-scarlett.md)
+Temporary player and vehicle switches follow the current entity while the menu is hidden. Disabling, changing entity or unloading requests restoration of captured settings on the game script thread. A stalled script thread can prevent cleanup, which is recorded in the log. Cash and character progress changes persist as game changes rather than temporary switches. The PS5-derived additions were checked against the Scarlett image and compiled, without running tests or verifying their effects in-game. The full paint/mod catalogue is not included. Vehicle spawning currently provides a small model selection and nearby-vehicle detection rather than a complete model catalogue or a game completion receipt.
 
 ## Native Explorer
 
@@ -156,7 +156,7 @@ Channels can be switched off individually on the **Developer** page; the choice 
 | `modules.tsv`, `threads.tsv` | Loaded modules and threads |
 | `lua_api.txt` | Lua API reference |
 
-Names come from `data\natives.tsv` next to the DLL (installed from `analysis/native-handlers-scarlett-1.0.2.1.tsv`).
+Names come from `data\natives.tsv` next to the DLL (optional; not included in this repository).
 
 ## Lua scripting
 
