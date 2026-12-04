@@ -2,11 +2,11 @@
 
 English | [简体中文](README.zh-CN.md)
 
-squirtlesviper is a GTA VI single-player trainer for Windows x64, loaded into the game by a small VIper mod. The Native runtime targets Scarlett `1.0.2.1`. The menu is a separate Win32/D3D11 window drawn over the game.
+squirtlesviper is a Game single-player trainer for Windows x64, loaded into the game by a small VIper mod. The Native runtime targets Scarlett `1.0.2.1`. The menu is a separate Win32/D3D11 window drawn over the game.
 
 ## Squirtles VIper
 
-Squirtles VIper is the trainer packaged for [VIper](https://github.com/divyeshganta/viper), the GTA VI modding framework: a single-player trainer for use with your own game dump only. It ships with a redesigned in-game menu, a full session journal for every interaction and a mod-data dump for building your own mods.
+Squirtles VIper is the trainer packaged for [VIper](https://github.com/divyeshganta/viper), the Game VI modding framework: a single-player trainer for use with your own game dump only. It ships with a redesigned in-game menu, a full session journal for every interaction and a mod-data dump for building your own mods.
 
 ### What's new
 
@@ -29,7 +29,7 @@ When you are first in the game (VIper's `on_start`), the bootstrap finds `LoadLi
 
 1. Install Visual Studio 2022 with the C++ desktop workload, and Rust from https://rustup.rs (the default `x86_64-pc-windows-msvc` toolchain includes `rust-lld`).
 2. Double-click `build.bat`. It builds the trainer and the bootstrap mod into `dist\squirtles-viper\`.
-3. Double-click `install-viper.bat` and paste your game folder (the one with `game_scarlett_master.exe` and VIper's `mods` folder). It is remembered in `game-folder.txt`. You can also pass it: `install-viper.bat "D:\GTA VI"`.
+3. Double-click `install-viper.bat` and paste your game folder (the one with `game_scarlett_master.exe` and VIper's `mods` folder). It is remembered in `game-folder.txt`. You can also pass it: `install-viper.bat "D:\Game VI"`.
 4. Start the game with `viper.exe` (VIper relinks the mods folder by itself), enter Story Mode and press **Insert**.
 
 The bootstrap writes to `viper.log` (or `mods\squirtles-viper-boot.log` when several mods are linked): `squirtles: loaded ... Press Insert for the menu.` or the reason it could not load.
@@ -205,7 +205,7 @@ Logs are stored at `%LOCALAPPDATA%\squirtlesviper\logs\squirtlesviper-<PID>.log`
 
 The Native runtime identifies Scarlett `1.0.2.1` using the PE timestamp and image size. It validates the Native stubs and script-update signatures before installing the MinHook hook. It resolves Native handlers from the PE exception directory and drains the Native queue from the hooked script-update function.
 
-The local `game_scarlett_master.exe` has SHA-256 `E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993`. The health, vehicle repair, and ammo refill Native argument and return layouts were checked against this executable. Their gameplay effects still need in-game confirmation. Health uses the integer Native getters from the newer supplied Native list. [ScriptHookVI Native notes](https://github.com/larpingvibecoder/gta-vi-scripthook/blob/main/docs/natives-database.md) · [GTA VI Native database](https://github.com/OnlyMoisties/gta6-native-db)
+The local `game_scarlett_master.exe` has SHA-256 `E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993`. The health, vehicle repair, and ammo refill Native argument and return layouts were checked against this executable. Their gameplay effects still need in-game confirmation. Health uses the integer Native getters from the newer supplied Native list. [ScriptHookVI Native notes](https://github.com/larpingvibecoder/Game-vi-scripthook/blob/main/docs/natives-database.md) · [Game VI Native database](https://github.com/OnlyMoisties/Game6-native-db)
 
 The invincibility, stamina, and wanted-level hashes each matched once in `.text` of the tested Xbox image. Invincibility was verified in-game on this build. Stamina and wanted-level effects still need individual Xbox verification. The player controls call `SET_PED_STAMINA_FULL_FRACTION(ped, 1.0)`, `SET_PLAYER_WANTED_LEVEL(ped, 0)`, and `SET_MAX_WANTED_LEVEL(level)` for these actions.
 
