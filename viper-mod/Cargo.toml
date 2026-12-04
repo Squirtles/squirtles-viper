@@ -1,0 +1,25 @@
+[package]
+name = "squirtles-viper-boot"
+version = "1.0.0"
+edition = "2021"
+description = "VIper mod that loads the Squirtles VIper trainer (squirtlesviper.dll) into the game."
+
+[workspace]            # a mod is its own workspace
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Build against the VIper release you run (the link ABI must match).
+# To use a local checkout instead: viper = { path = "../../viper/crates/viper" }
+viper = { git = "https://github.com/divyeshganta/viper" }
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

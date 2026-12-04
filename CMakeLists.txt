@@ -1,0 +1,131 @@
+cmake_minimum_required(VERSION 3.24)
+project(squirtlesviper LANGUAGES C CXX)
+
+include(CTest)
+
+if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "Use a Windows x64 toolchain.")
+endif()
+
+include(FetchContent)
+set(imgui_archive "https://codeload.github.com/ocornut/imgui/tar.gz/refs/tags/v1.92.6")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/imgui-v1.92.6.tar.gz")
+    set(imgui_archive "${CMAKE_CURRENT_SOURCE_DIR}/imgui-v1.92.6.tar.gz")
+endif()
+FetchContent_Declare(imgui
+    URL "${imgui_archive}"
+    URL_HASH SHA256=5B17C01F69545BDE732B14936D89CE0F508ADB83E8B56FA82448371845172BC3
+    DOWNLOAD_EXTRACT_TIMESTAMP FALSE
+)
+set(minhook_archive "https://codeload.github.com/TsudaKageyu/minhook/tar.gz/refs/tags/v1.3.4")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/minhook-v1.3.4.tar.gz")
+    set(minhook_archive "${CMAKE_CURRENT_SOURCE_DIR}/minhook-v1.3.4.tar.gz")
+endif()
+FetchContent_Declare(minhook
+    URL "${minhook_archive}"
+    URL_HASH SHA256=1AEBEAE4CA898330C507860ACC2FCA2EB335FE446A3A2B8444C3BF8B2660A14E
+    DOWNLOAD_EXTRACT_TIMESTAMP FALSE
+)
+FetchContent_MakeAvailable(imgui minhook)
+
+set(lua_archive "https://www.lua.org/ftp/lua-5.4.8.tar.gz")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lua-5.4.8.tar.gz")
+    set(lua_archive "${CMAKE_CURRENT_SOURCE_DIR}/lua-5.4.8.tar.gz")
+endif()
+FetchContent_Declare(lua54
+    URL "${lua_archive}"
+    URL_HASH SHA256=4F18DDAE154E793E46EEAB727C59EF1C0C0C2B744E7B94219710D76F530629AE
+    DOWNLOAD_EXTRACT_TIMESTAMP FALSE
+)
+FetchContent_GetProperties(lua54)
+if(NOT lua54_POPULATED)
+    if(POLICY CMP0169)
+        cmake_policy(PUSH)
+        cmake_policy(SET CMP0169 OLD)
+    endif()
+    FetchContent_Populate(lua54)
+    if(POLICY CMP0169)
+        cmake_policy(POP)
+    endif()
+endif()
+set(lua54_source_dir "${lua54_SOURCE_DIR}/src")
+set(lua54_sources
+    lapi.c lcode.c lctype.c ldebug.c ldo.c ldump.c lfunc.c lgc.c llex.c lmem.c
+    lobject.c lopcodes.c lparser.c lstate.c lstring.c ltable.c ltm.c lundump.c
+    lvm.c lzio.c lauxlib.c lbaselib.c lmathlib.c lstrlib.c ltablib.c lutf8lib.c
+)
+list(TRANSFORM lua54_sources PREPEND "${lua54_source_dir}/")
+add_library(lua54 STATIC ${lua54_sources})
+target_include_directories(lua54 PUBLIC "${lua54_source_dir}")
+set_target_properties(lua54 PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
+set_property(TARGET lua54 PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+set_property(TARGET minhook PROPERTY MSVC_RUNTIME_LIBRARY "${CMAKE_MSVC_RUNTIME_LIBRARY}")
+add_compile_definitions(UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+add_compile_options($<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+
+add_library(squirtlesviper_i18n STATIC src/i18n.cpp)
+target_link_libraries(squirtlesviper_i18n PRIVATE advapi32)
+
+add_executable(squirtlesviper_app WIN32 src/loader_gui.cpp)
+set_target_properties(squirtlesviper_app PROPERTIES OUTPUT_NAME squirtlesviper)
+target_link_libraries(squirtlesviper_app PRIVATE comctl32 squirtlesviper_i18n)
+add_executable(squirtlesviper_cli src/loader.cpp)
+set_target_properties(squirtlesviper_cli PROPERTIES OUTPUT_NAME squirtlesviper-cli)
+add_library(squirtlesviper_module SHARED src/app.cpp src/native_invoker.cpp src/game_features.cpp src/logger.cpp src/lua_scripts.cpp
+    src/process_memory.cpp src/saved_locations.cpp src/world_features.cpp src/trainer_features.cpp src/player_progress.cpp
+    src/vehicle_spawn.cpp src/diagnostics.cpp src/trace.cpp src/moddata.cpp src/native_explorer.cpp
+    "${imgui_SOURCE_DIR}/imgui.cpp"
+    "${imgui_SOURCE_DIR}/imgui_draw.cpp"
+    "${imgui_SOURCE_DIR}/imgui_tables.cpp"
+    "${imgui_SOURCE_DIR}/imgui_widgets.cpp"
+    "${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp"
+    "${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp"
+)
+set_target_properties(squirtlesviper_module PROPERTIES OUTPUT_NAME squirtlesviper)
+target_include_directories(squirtlesviper_module PRIVATE "${imgui_SOURCE_DIR}")
+target_link_libraries(squirtlesviper_module PRIVATE d3d11 dxgi dwmapi shell32 minhook lua54 squirtlesviper_i18n)
+# The VIper bootstrap mod (viper-mod/) loads this DLL into the game; enable the standalone
+# entry point and accept VIper's patched <game>.viper image.
+target_compile_definitions(squirtlesviper_module PRIVATE SQUIRTLES_STANDALONE_MOD=1 SQUIRTLES_RELAXED_IMAGE=1
+    "SQUIRTLES_HOST_NAME=\"VIper\"")
+add_dependencies(squirtlesviper_app squirtlesviper_module)
+add_dependencies(squirtlesviper_cli squirtlesviper_module)
+
+if(BUILD_TESTING)
+    target_compile_definitions(squirtlesviper_module PRIVATE SQUIRTLESVIPER_TESTING=1)
+endif()
+
+install(TARGETS squirtlesviper_app squirtlesviper_cli squirtlesviper_module RUNTIME DESTINATION .)
+install(FILES README.md README.zh-CN.md USAGE.zh-CN.txt LICENSE DESTINATION .)
+# Native name database read by the trainer for journals and the mod data dump.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/analysis/native-handlers-scarlett-1.0.2.1.tsv")
+    install(FILES analysis/native-handlers-scarlett-1.0.2.1.tsv DESTINATION data RENAME natives.tsv)
+endif()
+install(FILES data/native_signatures.tsv DESTINATION data)
+install(FILES examples/quick_actions.lua DESTINATION examples)
+install(FILES examples/native_invoke.lua DESTINATION examples)
+install(FILES examples/position_probe.lua DESTINATION examples)
+install(FILES examples/vehicle_flags.lua DESTINATION examples)
+install(FILES "${imgui_SOURCE_DIR}/LICENSE.txt" DESTINATION . RENAME LICENSE-Dear-ImGui.txt)
+install(FILES "${minhook_SOURCE_DIR}/LICENSE.txt" DESTINATION . RENAME LICENSE-MinHook.txt)
+install(FILES LICENSE-Lua-5.4.txt DESTINATION .)
+
+if(BUILD_TESTING)
+    add_executable(victory-squirtlesviper-test-host WIN32 tests/host.cpp)
+    add_test(NAME load_menu_and_unload
+        COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.ps1"
+            "$<TARGET_FILE:squirtlesviper_cli>" "$<TARGET_FILE:victory-squirtlesviper-test-host>")
+    set_tests_properties(load_menu_and_unload PROPERTIES TIMEOUT 80)
+    add_test(NAME gui_loader_attach_and_detach
+        COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/gui_smoke.ps1"
+            "$<TARGET_FILE:squirtlesviper_app>" "$<TARGET_FILE:squirtlesviper_cli>"
+            "$<TARGET_FILE:victory-squirtlesviper-test-host>")
+    set_tests_properties(gui_loader_attach_and_detach PROPERTIES TIMEOUT 100)
+endif()

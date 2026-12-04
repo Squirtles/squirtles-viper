@@ -1,0 +1,7 @@
+/build/
+*.tar.gz
+viper-mod/target/
+game-folder.txt
+ 
+dist/
+analysis/

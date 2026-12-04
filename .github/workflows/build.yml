@@ -1,0 +1,78 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Windows x64 Release
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build/ci -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF
+
+      - name: Build
+        run: cmake --build build/ci --config Release --parallel
+
+      - name: Install
+        run: cmake --install build/ci --config Release --prefix build/install
+
+      - name: Package ZIP
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packageFiles = @(
+            'squirtlesviper.dll',
+            'USAGE.zh-CN.txt', 'README.md', 'README.zh-CN.md',
+            'LICENSE', 'LICENSE-Dear-ImGui.txt', 'LICENSE-MinHook.txt', 'LICENSE-Lua-5.4.txt',
+            'examples/quick_actions.lua', 'examples/native_invoke.lua', 'examples/position_probe.lua',
+            'examples/vehicle_flags.lua', 'data/natives.tsv', 'data/native_signatures.tsv'
+          )
+          foreach ($file in $packageFiles) {
+            if (!(Test-Path -LiteralPath (Join-Path 'build/install' $file) -PathType Leaf)) {
+              throw "Missing package file $file"
+            }
+          }
+          $inputs = @(
+            Get-ChildItem -LiteralPath build/install -File | Where-Object { $_.Name -in $packageFiles }
+            Get-Item -LiteralPath build/install/examples
+            Get-Item -LiteralPath build/install/data
+          )
+          Compress-Archive -LiteralPath $inputs.FullName -DestinationPath build/Squirtles-VIper-x64.zip -CompressionLevel Optimal
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead((Join-Path $PWD 'build/Squirtles-VIper-x64.zip'))
+          try {
+            $entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
+            if (@(Compare-Object $packageFiles $entries -CaseSensitive).Count -ne 0) {
+              throw 'ZIP contents do not match the package file list'
+            }
+          } finally {
+            $archive.Dispose()
+          }
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Squirtles-VIper-windows-x64
+          path: build/Squirtles-VIper-x64.zip
+          if-no-files-found: error
+          retention-days: 14
